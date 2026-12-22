@@ -32,12 +32,7 @@ test('rechaza rangos no válidos', () => {
 });
 
 test('cada espacio tiene la misma probabilidad: 5 espacios de 100 ganan ~5 %', () => {
-  let code = 1;
-  const make = (name, boletas) => {
-    const created = createEntries({ name, boletas }, code);
-    code = created.nextCode;
-    return created.entries;
-  };
+  const make = (name, boletas) => createEntries({ name, boletas });
   const entries = [...make('Laura Gómez', 5), ...make('Ana Ruiz', 1)];
   for (let i = 0; entries.length < 100; i++) entries.push(...make(`Persona ${i}`, 1));
   const draws = 200_000;
@@ -53,9 +48,7 @@ test('cada espacio tiene la misma probabilidad: 5 espacios de 100 ganan ~5 %', (
 });
 
 test('por defecto los ganadores anteriores siguen participando; con exclusión, no', () => {
-  const entries = createEntries({ name: 'Laura Gómez', boletas: 2 }, 1).entries.concat(
-    createEntries({ name: 'Ana', boletas: 1 }, 3).entries,
-  );
+  const entries = createEntries({ name: 'Laura Gómez', boletas: 2 }).concat(createEntries({ name: 'Ana', boletas: 1 }));
   const draws = [{ name: '  laura   gómez ' }];
   assert.equal(eligibleEntries(entries, draws).length, 3);
   assert.deepEqual(eligibleEntries(entries, draws, true).map((e) => e.name), ['Ana']);

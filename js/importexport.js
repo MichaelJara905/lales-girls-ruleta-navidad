@@ -1,7 +1,7 @@
 /**
  * Exportar, importar y copias de seguridad (CSV y JSON). Sin DOM: recibe y entrega texto.
  */
-import { TYPE_LABEL, MAX_PER_OPERATION, cleanName, newId } from './participants.js';
+import { TYPE_LABEL, MAX_PER_OPERATION, cleanName, newId, numberPicker } from './participants.js';
 import { sanitizeState, STATE_VERSION } from './storage.js';
 
 export const APP_ID = 'lales-girls-ruleta';
@@ -235,22 +235,16 @@ export function fingerprint(text) {
  * Decide qué se agrega. Los registros cuyo identificador ya existe se omiten (es el
  * mismo espacio, p. ej. al volver a importar tu propio archivo). Los nombres
  * repetidos con identificadores distintos o sin identificador SIEMPRE se agregan.
+ * El número del archivo se respeta si está libre; si no, se asigna uno al azar.
  */
-export function planImport(rows, existing, nextCode, { now = new Date(), makeId = newId } = {}) {
+export function planImport(rows, existing, { now = new Date(), makeId = newId, reserved = [], randomInt } = {}) {
   const ids = new Set(existing.map((e) => e.id));
-  const codes = new Set(existing.map((e) => e.code));
+  const claimed = new Set(existing.map((e) => e.code));
+  // Los números que trae el archivo se apartan para que el azar no los ocupe antes.
+  const wanted = rows.filter((row) => row.code && !ids.has(row.id)).map((row) => row.code);
+  const numbers = numberPicker(existing, { reserved: [...reserved, ...wanted], randomInt });
   const additions = [];
   let skipped = 0;
-  let next = Math.max(nextCode, 1);
-  const takeCode = (wanted) => {
-    if (wanted && !codes.has(wanted)) {
-      codes.add(wanted);
-      return wanted;
-    }
-    while (codes.has(next)) next++;
-    codes.add(next);
-    return next++;
-  };
   for (const row of rows) {
     if (row.id && ids.has(row.id)) {
       skipped += row.quantity;
@@ -259,17 +253,12 @@ export function planImport(rows, existing, nextCode, { now = new Date(), makeId 
     for (let i = 0; i < row.quantity; i++) {
       const id = row.id ?? makeId();
       ids.add(id);
-      additions.push({
-        id,
-        code: takeCode(row.code),
-        name: row.name,
-        type: row.type,
-        createdAt: row.createdAt ?? now.toISOString(),
-      });
+      const code = row.code && !claimed.has(row.code) ? numbers.claim(row.name, row.code) : numbers.next(row.name);
+      claimed.add(code);
+      additions.push({ id, code, name: row.name, type: row.type, createdAt: row.createdAt ?? now.toISOString() });
     }
   }
-  const highest = additions.reduce((max, e) => Math.max(max, e.code + 1), next);
-  return { additions, skipped, nextCode: highest };
+  return { additions, skipped };
 }
 
 export function buildBackup(state, now = new Date()) {

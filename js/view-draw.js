@@ -4,12 +4,13 @@
 import { $, toast, confirmDialog, plural } from './ui.js';
 import { Wheel } from './wheel.js';
 import { eligibleEntries, pickWinner, secureRandomInt, secureRandomUnit } from './lottery.js';
-import { computeStats, formatCode, formatChance, TYPE_LABEL } from './participants.js';
+import { arrangeForWheel, computeStats, formatCode, formatChance, TYPE_LABEL } from './participants.js';
 import { createDrawRecord, formatDateTime } from './history.js';
 import { launchConfetti } from './effects.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const number = new Intl.NumberFormat('es-CO');
+const signatureOf = (entries) => entries.map((e) => `${e.id}:${e.code}:${e.name}`).join('|');
 
 export function createDrawView(app) {
   const wheelBox = $('#wheel');
@@ -53,10 +54,10 @@ export function createDrawView(app) {
   function render(state) {
     if (spinning) return; // durante el giro no cambia nada en pantalla
     const eligible = eligibleNow(state);
-    const next = eligible.map((e) => `${e.id}:${e.code}:${e.name}`).join('|');
+    const next = signatureOf(eligible);
     if (next !== signature && !holdWheel) {
       signature = next;
-      wheel.setEntries(eligible);
+      wheel.setEntries(arrangeForWheel(eligible));
       result = null;
       wheelBox.classList.remove('won');
     }
@@ -123,8 +124,9 @@ export function createDrawView(app) {
 
   async function runSpin() {
     const { entries, draws, config } = app.store.state;
-    const pool = eligibleEntries(entries, draws, config.excludePreviousWinners);
-    if (!pool.length || spinning) return;
+    const eligible = eligibleEntries(entries, draws, config.excludePreviousWinners);
+    if (!eligible.length || spinning) return;
+    const pool = arrangeForWheel(eligible); // el índice sorteado es el del segmento
 
     // 1) Se sortea y se guarda el resultado. 2) La ruleta lo representa.
     const { index, entry } = pickWinner(pool);
@@ -140,7 +142,7 @@ export function createDrawView(app) {
     app.setBusy(true);
     result = null;
     wheel.setEntries(pool);
-    signature = pool.map((e) => `${e.id}:${e.code}:${e.name}`).join('|');
+    signature = signatureOf(eligible);
     app.store.update((s) => ({ draws: [...s.draws, draw] }));
 
     wheelBox.classList.remove('won');

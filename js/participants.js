@@ -4,8 +4,10 @@
  *
  * Un "espacio" (entry) es una participación independiente:
  *   { id, code, name, type: 'boleta' | 'extra', createdAt }
- * El mismo nombre puede repetirse las veces que sea necesario.
+ * El mismo nombre puede repetirse las veces que sea necesario. `code` es el número
+ * visible del espacio: se asigna al azar y no se repite.
  */
+import { secureRandomInt } from './random.js';
 
 export const TYPE_LABEL = Object.freeze({ boleta: 'Boleta', extra: 'Espacio adicional' });
 export const NAME_MAX = 80;
@@ -68,10 +70,45 @@ function assertCount(value, label) {
 }
 
 /**
- * Crea los espacios de una persona: `boletas` compradas y `extras` ganados en actividades.
- * Devuelve los registros nuevos y el siguiente código libre.
+ * Reparte números de espacio al azar: nunca repetidos y, para una misma persona,
+ * tampoco seguidos. Van del 001 al 999; si se llena la mitad, pasan a 4 cifras.
+ * `reserved` son números que tampoco se deben usar (p. ej. los ya sorteados).
  */
-export function createEntries({ name, boletas = 0, extras = 0 }, nextCode, { now = new Date(), makeId = newId } = {}) {
+export function numberPicker(entries = [], { reserved = [], randomInt = secureRandomInt } = {}) {
+  const used = new Set(reserved.filter(Boolean));
+  const mine = new Map(); // persona -> sus números
+  let max = 999;
+
+  const claim = (name, code) => {
+    const key = personKey(name);
+    if (!mine.has(key)) mine.set(key, new Set());
+    mine.get(key).add(code);
+    used.add(code);
+    return code;
+  };
+  for (const entry of entries) if (entry.code) claim(entry.name, entry.code);
+
+  return {
+    claim,
+    next(name) {
+      while (used.size >= max / 2) max = max * 10 + 9;
+      const own = mine.get(personKey(name));
+      for (let attempt = 0; ; attempt++) {
+        const code = 1 + randomInt(max);
+        if (used.has(code)) continue;
+        // Se evita que quede pegado a otro número suyo (12 junto a 13).
+        if (attempt < 50 && own && (own.has(code - 1) || own.has(code + 1))) continue;
+        return claim(name, code);
+      }
+    },
+  };
+}
+
+/**
+ * Crea los espacios de una persona: `boletas` compradas y `extras` ganados en
+ * actividades. Devuelve solo los registros nuevos, con números que no usa `existing`.
+ */
+export function createEntries({ name, boletas = 0, extras = 0 }, existing = [], { now = new Date(), makeId = newId, reserved, randomInt } = {}) {
   const clean = cleanName(name);
   if (!clean) throw new Error('Escribe el nombre completo de la persona.');
   assertCount(boletas, 'La cantidad de boletas');
@@ -79,12 +116,79 @@ export function createEntries({ name, boletas = 0, extras = 0 }, nextCode, { now
   if (boletas + extras === 0) throw new Error('Indica al menos una boleta o un espacio adicional.');
 
   const createdAt = now.toISOString();
+  const numbers = numberPicker(existing, { reserved, randomInt });
   const entries = [];
-  let code = nextCode;
-  const push = (type) => entries.push({ id: makeId(), code: code++, name: clean, type, createdAt });
+  const push = (type) => entries.push({ id: makeId(), code: numbers.next(clean), name: clean, type, createdAt });
   for (let i = 0; i < boletas; i++) push('boleta');
   for (let i = 0; i < extras; i++) push('extra');
-  return { entries, nextCode: code };
+  return entries;
+}
+
+/** Da números nuevos al azar a todos los espacios, sin cambiar nada más. */
+export function renumber(entries, options) {
+  const numbers = numberPicker([], options);
+  return entries.map((entry) => ({ ...entry, code: numbers.next(entry.name) }));
+}
+
+/**
+ * Orden de los segmentos en la ruleta: reparte los espacios de cada persona por
+ * toda la vuelta, sin dejar dos seguidos (salvo que alguien tenga más de la mitad,
+ * donde es imposible). No cambia las probabilidades, porque el sorteo sigue
+ * eligiendo entre los mismos espacios, y es estable: con la misma lista, la
+ * ruleta queda igual.
+ */
+export function arrangeForWheel(entries) {
+  const people = new Map();
+  for (const entry of entries) {
+    const key = personKey(entry.name);
+    if (!people.has(key)) people.set(key, []);
+    people.get(key).push(entry);
+  }
+
+  // Cada persona pone sus espacios a distancias iguales, desde un punto de partida propio.
+  const slots = [];
+  for (const [key, own] of people) {
+    own.sort((a, b) => a.code - b.code);
+    const start = (own[0].code * 0.6180339887) % 1;
+    own.forEach((entry, i) => slots.push({ entry, key, at: (i + start) / own.length }));
+  }
+  slots.sort((a, b) => a.at - b.at || a.entry.code - b.entry.code);
+
+  // Si aún quedan vecinos de la misma persona, uno se muda al hueco más alejado de los suyos.
+  // Siempre hay hueco cuando tiene la mitad de los espacios o menos.
+  const total = slots.length;
+  const separable = (key) => people.get(key).length * 2 <= total;
+  for (let moves = 0; moves < total; moves++) {
+    const clash = slots.findIndex((slot, i) => slot.key === slots[(i + 1) % total].key && separable(slot.key));
+    if (clash < 0) break;
+    const [moved] = slots.splice((clash + 1) % total, 1);
+    slots.splice(widestGap(slots, moved.key) + 1, 0, moved);
+  }
+  return slots.map((slot) => slot.entry);
+}
+
+/** Índice tras el cual hay un hueco lo más lejos posible de los espacios de `key`. */
+function widestGap(slots, key) {
+  const size = slots.length;
+  const distance = new Array(size).fill(Infinity); // hasta el espacio suyo más cercano
+  for (const step of [1, -1]) {
+    let since = Infinity;
+    for (let n = 0; n < 2 * size; n++) {
+      const i = step === 1 ? n % size : size - 1 - (n % size);
+      since = slots[i].key === key ? 0 : since + 1;
+      distance[i] = Math.min(distance[i], since);
+    }
+  }
+  let best = 0;
+  let width = 0;
+  for (let i = 0; i < size; i++) {
+    const room = Math.min(distance[i], distance[(i + 1) % size]);
+    if (room > width) {
+      width = room;
+      best = i;
+    }
+  }
+  return best;
 }
 
 /** Cambia nombre (y opcionalmente tipo) de un solo espacio. */
@@ -118,9 +222,10 @@ export function summarizeByPerson(entries) {
     const key = personKey(entry.name);
     let person = people.get(key);
     if (!person) {
-      person = { key, name: entry.name, boletas: 0, extras: 0, total: 0, firstCode: entry.code };
+      person = { key, name: entry.name, boletas: 0, extras: 0, total: 0, minCode: entry.code };
       people.set(key, person);
     }
+    person.minCode = Math.min(person.minCode, entry.code);
     if (entry.type === 'extra') person.extras += 1;
     else person.boletas += 1;
     person.total += 1;
@@ -142,14 +247,17 @@ export function computeStats(entries) {
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
-/** Ordena por 'registro' | 'recientes' | 'az' | 'za' (vale para espacios y para resumen por persona). */
+/**
+ * Ordena por 'registro' | 'recientes' | 'numero' | 'az' | 'za' (vale para espacios y
+ * para resumen por persona). La lista llega en orden de registro.
+ */
 export function sortRecords(records, sort = 'registro') {
-  const codeOf = (r) => r.code ?? r.firstCode;
+  const codeOf = (r) => r.code ?? r.minCode;
   const list = records.slice();
   if (sort === 'az') list.sort((a, b) => collator.compare(a.name, b.name) || codeOf(a) - codeOf(b));
   else if (sort === 'za') list.sort((a, b) => collator.compare(b.name, a.name) || codeOf(a) - codeOf(b));
-  else if (sort === 'recientes') list.sort((a, b) => codeOf(b) - codeOf(a));
-  else list.sort((a, b) => codeOf(a) - codeOf(b));
+  else if (sort === 'numero') list.sort((a, b) => codeOf(a) - codeOf(b));
+  else if (sort === 'recientes') list.reverse();
   return list;
 }
 

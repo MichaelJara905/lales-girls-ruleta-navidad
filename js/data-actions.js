@@ -59,9 +59,9 @@ export async function importPeople(app) {
     return;
   }
 
-  const { entries, nextCode, meta } = app.store.state;
-  const plan = planImport(parsed.rows, entries, nextCode);
-  const replacement = planImport(parsed.rows, [], 1);
+  const { entries, meta } = app.store.state;
+  const plan = planImport(parsed.rows, entries);
+  const replacement = planImport(parsed.rows, []);
   const print = fingerprint(text);
   const before = meta.imports.find((item) => item.print === print);
   const stats = computeStats(plan.additions);
@@ -99,12 +99,10 @@ export async function importPeople(app) {
   }
 
   app.store.update((s) => {
-    const fresh = choice === 'replace'
-      ? planImport(parsed.rows, [], 1)
-      : planImport(parsed.rows, s.entries, s.nextCode);
+    const reserved = s.draws.map((d) => d.code);
+    const fresh = planImport(parsed.rows, choice === 'replace' ? [] : s.entries, { reserved });
     return {
       entries: choice === 'replace' ? fresh.additions : [...s.entries, ...fresh.additions],
-      nextCode: choice === 'replace' ? Math.max(fresh.nextCode, s.nextCode) : fresh.nextCode,
       meta: { ...s.meta, imports: [...s.meta.imports.filter((i) => i.print !== print), { print, at: new Date().toISOString(), file: file.name }] },
     };
   });

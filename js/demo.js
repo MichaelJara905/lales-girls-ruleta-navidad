@@ -11,12 +11,9 @@ const PEOPLE = [
 ];
 
 export function demoData(now = new Date()) {
-  let nextCode = 1;
   const entries = [];
   for (const [name, boletas, extras] of PEOPLE) {
-    const created = createEntries({ name, boletas, extras }, nextCode, { now });
-    entries.push(...created.entries);
-    nextCode = created.nextCode;
+    entries.push(...createEntries({ name, boletas, extras }, entries, { now }));
   }
-  return { entries, nextCode, draws: [] };
+  return { entries, draws: [] };
 }

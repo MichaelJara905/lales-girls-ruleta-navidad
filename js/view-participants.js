@@ -4,7 +4,7 @@
 import { $, $$, el, toast, openDialog, confirmDialog, iconButton, button, plural } from './ui.js';
 import {
   ACTIVITY_CHANCES_PER_TICKET, TYPE_LABEL, cleanName, personKey, createEntries, updateEntry, renamePerson,
-  removeEntry, removePerson, summarizeByPerson, filterEntries, searchFold, sortRecords, paginate, formatCode, formatChance,
+  removeEntry, removePerson, renumber, summarizeByPerson, filterEntries, searchFold, sortRecords, paginate, formatCode, formatChance,
 } from './participants.js';
 import { formatShortDate } from './history.js';
 import { exportPeople, importPeople, downloadBackup } from './data-actions.js';
@@ -63,14 +63,12 @@ export function createPeopleView(app) {
   function addEntries(request) {
     let created = [];
     app.store.update((s) => {
-      const result = createEntries(request, s.nextCode);
-      created = result.entries;
-      return { entries: [...s.entries, ...result.entries], nextCode: result.nextCode };
+      created = createEntries(request, s.entries, { reserved: s.draws.map((d) => d.code) });
+      return { entries: [...s.entries, ...created] };
     });
     const ids = new Set(created.map((e) => e.id));
-    const codes = created.length > 1
-      ? `${formatCode(created[0].code)} a ${formatCode(created.at(-1).code)}`
-      : formatCode(created[0].code);
+    const shown = created.slice(0, 6).map((e) => formatCode(e.code)).join(', ');
+    const codes = created.length > 6 ? `${shown} y ${created.length - 6} más` : shown;
     toast(`${created[0].name}: ${plural(created.length, 'espacio registrado', 'espacios registrados')} (${codes}).`, {
       action: {
         label: 'Deshacer',
@@ -89,7 +87,7 @@ export function createPeopleView(app) {
     if (app.isBusy()) return;
     const request = { name: nameInput.value, boletas: readCount(ticketsInput), extras: readCount(extrasInput) };
     try {
-      createEntries(request, 1); // valida antes de preguntar nada
+      createEntries(request); // valida antes de preguntar nada
     } catch (problem) {
       error.textContent = problem.message;
       (cleanName(request.name) ? ticketsInput : nameInput).focus();
@@ -184,6 +182,23 @@ export function createPeopleView(app) {
     if (saved !== 'save' || app.isBusy()) return;
     app.store.update((s) => ({ entries: renamePerson(s.entries, person.key, name.value) }));
     toast('Nombre actualizado.');
+  }
+
+  async function shuffleNumbers() {
+    if (app.isBusy()) return;
+    const total = app.store.state.entries.length;
+    if (!total) {
+      toast('Aún no hay espacios para numerar.', { type: 'info' });
+      return;
+    }
+    const ok = await confirmDialog({
+      title: '¿Revolver los números?',
+      message: `${total === 1 ? 'El espacio recibirá un número nuevo' : `Los ${total} espacios recibirán números nuevos`} al azar. Si ya compartiste los números, tendrás que avisar los nuevos. El historial conserva el número con el que se sorteó.`,
+      confirmLabel: 'Revolver',
+    });
+    if (!ok || app.isBusy()) return;
+    app.store.update((s) => ({ entries: renumber(s.entries, { reserved: s.draws.map((d) => d.code) }) }));
+    toast('Listo: números nuevos al azar.');
   }
 
   const typeBadge = (type) => el('span', { class: `badge badge-${type}` }, TYPE_LABEL[type]);
@@ -314,6 +329,7 @@ export function createPeopleView(app) {
   $('#importPeople').addEventListener('click', () => importPeople(app));
   $('#exportPeople').addEventListener('click', () => exportPeople(app));
   $('#backupQuick').addEventListener('click', () => downloadBackup(app));
+  $('#shuffleNumbers').addEventListener('click', shuffleNumbers);
 
   return { render };
 }

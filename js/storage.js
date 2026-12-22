@@ -6,7 +6,7 @@
  * valida antes de usarlo, y si los datos guardados estuvieran dañados se apartan
  * sin borrarlos.
  */
-import { cleanName } from './participants.js';
+import { cleanName, numberPicker } from './participants.js';
 
 export const STORAGE_KEY = 'lalesgirls.ruleta.v1';
 export const DEMO_KEY = 'lalesgirls.ruleta.demo.v1';
@@ -31,7 +31,6 @@ export function emptyState(configOverrides = {}) {
   return {
     version: STATE_VERSION,
     entries: [],
-    nextCode: 1,
     draws: [],
     config: { ...DEFAULT_CONFIG, ...configOverrides },
     meta: { lastChangeAt: null, lastBackupAt: null, imports: [] },
@@ -108,9 +107,9 @@ export function sanitizeState(raw, baseConfig = DEFAULT_CONFIG) {
     else pending.push(entry);
     state.entries.push(entry);
   }
-  let next = Math.max(positiveInt(raw.nextCode) ?? 1, ...[...codes].map((code) => code + 1), 1);
-  for (const entry of pending) entry.code = next++;
-  state.nextCode = next;
+  const repair = new Set(pending);
+  const numbers = numberPicker(state.entries.filter((entry) => !repair.has(entry)));
+  for (const entry of pending) entry.code = numbers.next(entry.name);
 
   state.draws = (Array.isArray(raw.draws) ? raw.draws : [])
     .map((draw, index) => sanitizeDraw(draw, index))

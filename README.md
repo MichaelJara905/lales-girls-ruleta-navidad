@@ -4,7 +4,8 @@ Ruleta de sorteos para el **Calendario de Adviento Bloomshell**. Es una página 
 
 ## Qué hace
 
-- Registra participantes por **espacios**: cada boleta y cada espacio adicional es un registro independiente, con su número.
+- Registra participantes por **espacios**: cada boleta y cada espacio adicional es un registro independiente, con un número al azar.
+- En la ruleta, los espacios de una misma persona quedan repartidos, no seguidos.
 - Gira durante 8 a 12 segundos y anuncia al ganador con confeti y sonido.
 - Elige al ganador con `crypto.getRandomValues()`: todos los espacios tienen la misma probabilidad.
 - Guarda el historial de sorteos.
@@ -20,6 +21,12 @@ Ruleta de sorteos para el **Calendario de Adviento Bloomshell**. Es una página 
 3. Pulsa **Registrar**.
 
 Ejemplo: 3 boletas y 2 adicionales crean 5 espacios. El mismo nombre se puede registrar las veces que haga falta.
+
+### Números y orden en la ruleta
+
+- Cada espacio recibe un número al azar entre 001 y 999 (4 cifras si hay más de 499 espacios), sin repetirse y sin que una persona quede con números seguidos.
+- La ruleta reparte los espacios de cada persona por toda la rueda. Solo quedan seguidos si alguien tiene más de la mitad de los espacios.
+- **Revolver números** (al final de la lista en Participantes) da números nuevos a todos. Si ya los compartiste, avisa los nuevos.
 
 ### Agregar espacios adicionales después
 
@@ -66,7 +73,7 @@ Laura Gómez;3;2
 Ana Ruiz;1;0
 ```
 
-También se aceptan las columnas `nombre;tipo;cantidad`, con tipo `boleta` o `adicional`. Antes de guardar se muestra un resumen. Importar de nuevo tu propia lista exportada no duplica nada, y los nombres repetidos nunca se eliminan.
+También se aceptan las columnas `nombre;tipo;cantidad`, con tipo `boleta` o `adicional`. Si el archivo trae números de espacio se respetan; si no, se asignan al azar. Antes de guardar se muestra un resumen. Importar de nuevo tu propia lista exportada no duplica nada, y los nombres repetidos nunca se eliminan.
 
 ## Antes del sorteo real
 
@@ -77,7 +84,8 @@ También se aceptan las columnas `nombre;tipo;cantidad`, con tipo `boleta` o `ad
 
 ## ¿Cómo sabemos que es justo?
 
-- El número ganador sale de `crypto.getRandomValues()` con muestreo por rechazo, así no hay sesgo ([`js/lottery.js`](js/lottery.js)).
+- El espacio ganador sale de `crypto.getRandomValues()` con muestreo por rechazo, así no hay sesgo ([`js/lottery.js`](js/lottery.js) y [`js/random.js`](js/random.js)).
+- El orden en la ruleta y el número de cada espacio no cambian la probabilidad: todos pesan lo mismo.
 - Se sortea entre espacios, no entre personas: quien tiene 5 espacios tiene 5 veces la probabilidad de quien tiene 1.
 - El ganador se decide y se guarda **antes** de la animación. La ruleta solo lo muestra, y recargar la página a mitad de giro muestra ese mismo resultado.
 - El momento del clic no permite escoger al ganador.
@@ -108,7 +116,8 @@ js/view-*.js          pantallas: sorteo, participantes, historial, ajustes
 js/wheel.js           dibujo y animación de la ruleta
 js/wheel-math.js      geometría y curva del giro
 js/lottery.js         elección aleatoria del ganador
-js/participants.js    espacios y personas
+js/random.js          azar seguro
+js/participants.js    espacios, números y reparto en la ruleta
 js/storage.js         guardado en el navegador
 js/importexport.js    CSV, JSON y copias de seguridad
 tests/                pruebas automáticas
