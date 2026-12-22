@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ruleta navideña · Lale's Girls</title>
+  <meta name="description" content="Sorteo del Calendario de Adviento Bloomshell de Lale's Girls: ruleta navideña de sorteos.">
+  <meta name="theme-color" content="#FFF5F8">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/adlam-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <div class="banner banner-demo" id="demoBanner" hidden>
+    <span data-icon="flask-conical"></span>
+    <p><strong>Modo demostración.</strong> <span class="banner-extra">Participantes ficticios: no afecta tus registros reales.</span></p>
+    <button type="button" class="btn btn-small btn-secondary" id="demoReset"><span>Reiniciar<span class="banner-extra"> demo</span></span></button>
+    <button type="button" class="btn btn-small btn-primary" id="demoExit"><span>Salir<span class="banner-extra"> de la demo</span></span></button>
+  </div>
+  <div class="banner banner-error" id="storageBanner" role="alert" hidden></div>
+
+  <header class="topbar">
+    <div class="garland" id="garland" aria-hidden="true"></div>
+    <div class="topbar-inner">
+      <a class="brand" href="#sorteo" aria-label="Ir a la ruleta">
+        <img src="assets/images/logo.svg" alt="Lale's Girls" width="170" height="86" id="brandLogo">
+      </a>
+      <div class="raffle-heading">
+        <h1 id="headerText">Sorteo Calendario de Adviento Bloomshell</h1>
+        <p class="raffle-counts" id="headerCounts">Aún no hay participantes</p>
+      </div>
+      <div class="header-tools">
+        <p class="status-chip" id="statusChip" role="status" data-state="empty">Sin participantes</p>
+        <button type="button" class="icon-btn" id="soundToggle" aria-pressed="true" aria-label="Sonido" title="Sonido"></button>
+        <button type="button" class="icon-btn" id="presentToggle" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"></button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#sorteo" data-tab="sorteo"><span data-icon="ferris-wheel"></span><span>Sorteo</span></a>
+      <a href="#participantes" data-tab="participantes"><span data-icon="users"></span><span>Participantes</span></a>
+      <a href="#historial" data-tab="historial"><span data-icon="history"></span><span>Historial</span></a>
+      <a href="#ajustes" data-tab="ajustes"><span data-icon="settings"></span><span>Ajustes</span></a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- SORTEO -->
+    <section class="view view-draw" id="view-sorteo" aria-labelledby="headerText">
+      <div class="stage">
+        <div class="ticker" id="ticker" data-state="idle">
+          <span class="ticker-label" id="tickerLabel">En la ruleta</span>
+          <strong class="ticker-name" id="tickerName">Aún no hay espacios</strong>
+          <span class="ticker-code" id="tickerCode"></span>
+        </div>
+        <div class="wheel" id="wheel">
+          <div class="wheel-rays" aria-hidden="true"></div>
+          <div class="wheel-shadow" aria-hidden="true"></div>
+          <canvas id="wheelCanvas" role="img" aria-label="Ruleta vacía"></canvas>
+          <div class="wheel-rim" id="wheelRim" aria-hidden="true"></div>
+          <div class="wheel-pointer" id="wheelPointer" aria-hidden="true">
+            <svg viewBox="0 0 80 104">
+              <defs>
+                <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#FFF1C7"/><stop offset="0.35" stop-color="#D9B460"/>
+                  <stop offset="0.7" stop-color="#A37A2C"/><stop offset="1" stop-color="#E7C983"/>
+                </linearGradient>
+              </defs>
+              <path d="M40 102C31 82 8 58 8 36a32 32 0 0 1 64 0c0 22-23 46-32 66Z" fill="url(#gold)" stroke="#FFF5F8" stroke-width="4"/>
+              <circle cx="40" cy="36" r="15" fill="#FF8FBD" stroke="#FFF1C7" stroke-width="3"/>
+              <circle cx="35" cy="31" r="4.5" fill="#FFECEF"/>
+            </svg>
+          </div>
+          <button type="button" class="wheel-hub" id="spinHub" aria-describedby="tickerLabel">
+            <svg class="bow" viewBox="0 0 140 96" aria-hidden="true">
+              <path d="M62 44 36 90l15-4 8 9 14-45Z" fill="#C27A9E"/>
+              <path d="M78 44l26 46-15-4-8 9-14-45Z" fill="#C27A9E"/>
+              <path d="M68 40C58 12 14-2 8 22s28 34 60 18Z" fill="#FF8FBD" stroke="#A12B5B" stroke-width="2.5"/>
+              <path d="M72 40c10-28 54-42 60-18s-28 34-60 18Z" fill="#FF8FBD" stroke="#A12B5B" stroke-width="2.5"/>
+              <path d="M58 34C47 22 24 17 22 27s18 14 36 7Zm24 0c11-12 34-17 36-7s-18 14-36 7Z" fill="#C27A9E"/>
+              <rect x="56" y="27" width="28" height="26" rx="10" fill="#FFC2DB" stroke="#A12B5B" stroke-width="2.5"/>
+            </svg>
+            <span class="hub-label">GIRAR</span>
+          </button>
+          <div class="wheel-empty" id="wheelEmpty" hidden>
+            <p id="wheelEmptyText">Registra participantes para llenar la ruleta.</p>
+            <a class="btn btn-primary" href="#participantes" id="wheelEmptyCta">Registrar participantes</a>
+          </div>
+        </div>
+        <p class="stage-note" id="stageNote" hidden></p>
+        <button type="button" class="btn btn-primary btn-spin" id="spinButton">
+          <span data-icon="sparkles"></span><span id="spinButtonLabel">Girar la ruleta</span>
+        </button>
+      </div>
+
+      <aside class="panel" aria-label="Información del sorteo">
+        <div class="prize">
+          <svg class="prize-art" viewBox="0 0 120 120" aria-hidden="true">
+            <ellipse cx="60" cy="108" rx="40" ry="6" fill="#3E261C" opacity=".12"/>
+            <rect x="24" y="52" width="72" height="54" rx="8" fill="#FF8FBD"/>
+            <rect x="18" y="38" width="84" height="20" rx="6" fill="#FFC2DB"/>
+            <rect x="53" y="38" width="14" height="68" fill="#B8923F"/>
+            <path d="M60 38C52 18 28 14 30 27s18 12 30 11Zm0 0c8-20 32-24 30-11s-18 12-30 11Z" fill="#D9A8FF" stroke="#8F4BC4" stroke-width="2"/>
+            <circle cx="60" cy="37" r="7" fill="#B8923F"/>
+            <path d="m100 18 2.6 6.4L109 27l-6.4 2.6L100 36l-2.6-6.4L91 27l6.4-2.6Z" fill="#B8923F"/>
+            <path d="m18 62 1.8 4.2L24 68l-4.2 1.8L18 74l-1.8-4.2L12 68l4.2-1.8Z" fill="#C77DFF"/>
+          </svg>
+          <div>
+            <p class="prize-label">Premio</p>
+            <p class="prize-name" id="prizeName">CALENDARIO DE ADVIENTO BLOOMSHELL</p>
+          </div>
+        </div>
+
+        <div class="stats">
+          <h2 class="visually-hidden">Resumen</h2>
+          <dl>
+            <div class="stat stat-main"><dt>Espacios en la ruleta</dt><dd id="statTotal">0</dd></div>
+            <div class="stat"><dt>Personas participantes</dt><dd id="statPeople">0</dd></div>
+            <div class="stat"><dt>Boletas vendidas</dt><dd id="statTickets">0</dd></div>
+            <div class="stat"><dt>Espacios adicionales</dt><dd id="statExtras">0</dd></div>
+            <div class="stat"><dt>Sorteos realizados</dt><dd id="statDraws">0</dd></div>
+            <div class="stat"><dt>Último ganador</dt><dd id="statLast">—</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel-actions">
+          <a class="btn btn-secondary" href="#participantes"><span data-icon="user-plus"></span><span>Registrar participantes</span></a>
+          <p class="hint">Cada espacio tiene exactamente la misma probabilidad de ganar.</p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PARTICIPANTES -->
+    <section class="view view-people" id="view-participantes" hidden aria-labelledby="peopleTitle">
+      <h2 class="view-title" id="peopleTitle">Participantes</h2>
+      <div class="people-layout">
+        <form class="card add-form" id="addForm" novalidate>
+          <h3>Registrar</h3>
+          <label class="field">
+            <span>Nombre completo</span>
+            <input type="text" id="addName" name="name" list="knownNames" autocomplete="off" maxlength="80" placeholder="Ej.: Laura Gómez" required>
+          </label>
+          <datalist id="knownNames"></datalist>
+          <div class="steppers">
+            <div class="field">
+              <label for="addTickets">Boletas compradas</label>
+              <div class="stepper">
+                <button type="button" class="step" data-step="-1" data-for="addTickets" aria-label="Quitar una boleta"><span data-icon="minus"></span></button>
+                <input type="number" id="addTickets" name="boletas" min="0" max="5000" step="1" value="1" inputmode="numeric">
+                <button type="button" class="step" data-step="1" data-for="addTickets" aria-label="Agregar una boleta"><span data-icon="plus"></span></button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="addExtras">Adicionales ganados</label>
+              <div class="stepper">
+                <button type="button" class="step" data-step="-1" data-for="addExtras" aria-label="Quitar un espacio adicional"><span data-icon="minus"></span></button>
+                <input type="number" id="addExtras" name="extras" min="0" max="5000" step="1" value="0" inputmode="numeric">
+                <button type="button" class="step" data-step="1" data-for="addExtras" aria-label="Agregar un espacio adicional"><span data-icon="plus"></span></button>
+              </div>
+            </div>
+          </div>
+          <p class="hint" id="addPreview" aria-live="polite"></p>
+          <p class="field-error" id="addError" role="alert"></p>
+          <button type="submit" class="btn btn-primary"><span data-icon="user-plus"></span><span>Registrar</span></button>
+        </form>
+
+        <div class="card list-card">
+          <div class="toolbar">
+            <label class="search">
+              <span data-icon="search"></span>
+              <span class="visually-hidden">Buscar por nombre o número de espacio</span>
+              <input type="search" id="listSearch" placeholder="Buscar nombre o #espacio" autocomplete="off">
+            </label>
+            <div class="segmented" role="group" aria-label="Ver">
+              <button type="button" data-view="espacios" aria-pressed="true">Por espacio</button>
+              <button type="button" data-view="personas" aria-pressed="false">Por persona</button>
+            </div>
+          </div>
+          <div class="toolbar toolbar-second">
+            <div class="chips" role="group" aria-label="Filtrar por tipo" id="typeFilter">
+              <button type="button" data-type="todos" aria-pressed="true">Todos</button>
+              <button type="button" data-type="boleta" aria-pressed="false">Boletas</button>
+              <button type="button" data-type="extra" aria-pressed="false">Adicionales</button>
+            </div>
+            <label class="sort">
+              <span class="visually-hidden">Ordenar</span>
+              <select id="listSort">
+                <option value="registro">Orden de registro</option>
+                <option value="recientes">Más recientes</option>
+                <option value="az">Nombre A–Z</option>
+                <option value="za">Nombre Z–A</option>
+              </select>
+            </label>
+          </div>
+          <div id="listBody"></div>
+          <div class="list-footer">
+            <p id="listCount" aria-live="polite"></p>
+            <div class="pager" id="pager">
+              <button type="button" class="icon-btn" id="pagePrev" aria-label="Página anterior"><span data-icon="chevron-left"></span></button>
+              <span id="pageInfo"></span>
+              <button type="button" class="icon-btn" id="pageNext" aria-label="Página siguiente"><span data-icon="chevron-right"></span></button>
+            </div>
+          </div>
+          <div class="list-actions">
+            <button type="button" class="btn btn-small btn-secondary" id="importPeople"><span data-icon="upload"></span><span>Importar</span></button>
+            <button type="button" class="btn btn-small btn-secondary" id="exportPeople"><span data-icon="download"></span><span>Exportar CSV</span></button>
+            <button type="button" class="btn btn-small btn-secondary" id="backupQuick"><span data-icon="hard-drive-download"></span><span>Copia de seguridad</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section class="view view-history" id="view-historial" hidden aria-labelledby="historyTitle">
+      <div class="view-head">
+        <h2 class="view-title" id="historyTitle">Historial de sorteos</h2>
+        <button type="button" class="btn btn-small btn-secondary" id="exportHistory"><span data-icon="download"></span><span>Exportar CSV</span></button>
+      </div>
+      <div id="historyBody"></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="view view-settings" id="view-ajustes" hidden aria-labelledby="settingsTitle">
+      <h2 class="view-title" id="settingsTitle">Ajustes</h2>
+      <div class="settings-grid">
+        <form class="card" id="textsForm" novalidate>
+          <h3>Textos del sorteo</h3>
+          <label class="field"><span>Nombre del sorteo</span><input type="text" name="raffleName" maxlength="120"></label>
+          <label class="field"><span>Nombre del emprendimiento</span><input type="text" name="businessName" maxlength="120"></label>
+          <label class="field"><span>Texto de la cabecera</span><input type="text" name="headerText" maxlength="120"></label>
+          <label class="field"><span>Premio</span><input type="text" name="prizeName" maxlength="120"></label>
+          <button type="button" class="btn btn-small btn-secondary" id="restoreTexts"><span data-icon="rotate-ccw"></span><span>Restaurar textos originales</span></button>
+        </form>
+
+        <div class="card">
+          <h3>Sorteo y efectos</h3>
+          <label class="field">
+            <span>Duración del giro: <output id="spinSecondsOutput">10</output> segundos</span>
+            <input type="range" id="spinSeconds" min="8" max="12" step="1" value="10">
+          </label>
+          <label class="switch"><input type="checkbox" role="switch" id="optConfirm"><span>Pedir confirmación antes de girar</span></label>
+          <label class="switch"><input type="checkbox" role="switch" id="optExclude"><span>Excluir ganadores anteriores<small>Si está apagado (recomendado), todos los espacios siguen participando en cada sorteo.</small></span></label>
+          <label class="switch"><input type="checkbox" role="switch" id="optSound"><span>Sonidos</span></label>
+          <button type="button" class="btn btn-small btn-secondary" id="testSound"><span data-icon="volume-2"></span><span>Probar sonido</span></button>
+          <label class="switch"><input type="checkbox" role="switch" id="optEffects"><span>Efectos visuales<small>Nieve, luces, destellos y confeti.</small></span></label>
+        </div>
+
+        <div class="card card-data">
+          <h3>Datos y copias de seguridad</h3>
+          <p class="note">
+            <span data-icon="info"></span>
+            <span>La información se guarda <strong>solo en este navegador de este equipo</strong> (localStorage). No se sincroniza sola con otros celulares o computadores. Si borras los datos del navegador, se pierde, y Safari (iPhone y Mac) puede borrarlos solo si pasas varios días sin abrir la ruleta: descarga una copia después de registrar participantes.</span>
+          </p>
+          <p class="backup-state" id="backupState"></p>
+          <div class="button-grid">
+            <button type="button" class="btn btn-primary" id="backupAll"><span data-icon="hard-drive-download"></span><span>Descargar copia completa</span></button>
+            <button type="button" class="btn btn-secondary" id="restoreBackup"><span data-icon="database-backup"></span><span>Restaurar una copia</span></button>
+            <button type="button" class="btn btn-secondary" id="importPeople2"><span data-icon="upload"></span><span>Importar participantes</span></button>
+            <button type="button" class="btn btn-secondary" id="exportPeople2"><span data-icon="download"></span><span>Exportar participantes (CSV)</span></button>
+            <button type="button" class="btn btn-secondary" id="exportHistory2"><span data-icon="download"></span><span>Exportar historial (CSV)</span></button>
+          </div>
+          <details class="howto">
+            <summary>Cómo pasar la información a otro computador o celular</summary>
+            <ol>
+              <li>En este equipo pulsa <strong>Descargar copia completa</strong>.</li>
+              <li>Envíate el archivo (correo, WhatsApp o Drive).</li>
+              <li>En el otro equipo abre la ruleta, entra a <strong>Ajustes</strong> y pulsa <strong>Restaurar una copia</strong>.</li>
+            </ol>
+          </details>
+        </div>
+
+        <div class="card">
+          <h3>Probar sin riesgo</h3>
+          <p>El modo demostración carga participantes ficticios en un espacio aparte para ensayar el sorteo. Tus registros reales no se tocan.</p>
+          <button type="button" class="btn btn-secondary" id="demoEnter"><span data-icon="flask-conical"></span><span>Abrir modo demostración</span></button>
+        </div>
+
+        <div class="card card-danger">
+          <h3>Restablecer</h3>
+          <p>Estas acciones no se pueden deshacer. Antes de usarlas, descarga una copia de seguridad.</p>
+          <div class="button-grid">
+            <button type="button" class="btn btn-danger-outline" id="clearHistory"><span data-icon="history"></span><span>Borrar historial</span></button>
+            <button type="button" class="btn btn-danger-outline" id="clearPeople"><span data-icon="trash-2"></span><span>Borrar participantes</span></button>
+            <button type="button" class="btn btn-danger-outline" id="resetAll"><span data-icon="triangle-alert"></span><span>Restablecer todo</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <dialog class="dialog" id="dialog" aria-labelledby="dialogTitle"></dialog>
+
+  <dialog class="winner" id="winnerDialog" aria-labelledby="winnerTitle" aria-describedby="winnerName">
+    <canvas class="winner-confetti" id="confetti" aria-hidden="true"></canvas>
+    <div class="winner-card">
+      <p class="winner-demo" id="winnerDemo" hidden>DEMOSTRACIÓN · no es un sorteo real</p>
+      <svg class="gift" viewBox="0 0 200 190" aria-hidden="true">
+        <g class="gift-rays" stroke="#FFF1C7" stroke-width="4" stroke-linecap="round">
+          <path d="M100 8v22M58 20l10 19M142 20l-10 19M28 48l18 12M172 48l-18 12"/>
+        </g>
+        <ellipse cx="100" cy="180" rx="66" ry="8" fill="#000" opacity=".3"/>
+        <rect x="44" y="96" width="112" height="82" rx="12" fill="#FF8FBD"/>
+        <rect x="44" y="96" width="112" height="16" fill="#C27A9E" opacity=".45"/>
+        <rect x="89" y="96" width="22" height="82" fill="#D9B460"/>
+        <g class="gift-lid">
+          <rect x="34" y="72" width="132" height="30" rx="9" fill="#FFC2DB"/>
+          <rect x="89" y="72" width="22" height="30" fill="#D9B460"/>
+          <path d="M100 72C88 42 48 36 52 58s30 18 48 14Zm0 0c12-30 52-36 48-14s-30 18-48 14Z" fill="#D9A8FF" stroke="#8F4BC4" stroke-width="3"/>
+          <circle cx="100" cy="70" r="11" fill="#D9B460" stroke="#FFF1C7" stroke-width="2"/>
+        </g>
+        <g class="gift-sparks" fill="#FFF1C7">
+          <path d="m24 100 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+          <path d="m178 112 2.5 6.5L187 121l-6.5 2.5L178 130l-2.5-6.5L169 121l6.5-2.5Z"/>
+          <path d="m166 26 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+        </g>
+      </svg>
+      <h2 class="winner-title" id="winnerTitle">¡TENEMOS GANADOR!</h2>
+      <p class="winner-name" id="winnerName"></p>
+      <ul class="winner-facts">
+        <li><span data-icon="ticket"></span><span id="winnerEntry"></span></li>
+        <li><span data-icon="shield-check"></span><span id="winnerChance"></span></li>
+        <li><span data-icon="gift"></span><span id="winnerPrize"></span></li>
+      </ul>
+      <p class="winner-meta" id="winnerMeta"></p>
+      <div class="winner-actions">
+        <button type="button" class="btn btn-night" id="winnerHistory"><span data-icon="history"></span><span>Ver historial</span></button>
+        <button type="button" class="btn btn-primary" id="winnerClose">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript><p class="banner banner-error">Esta ruleta necesita JavaScript activado.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
