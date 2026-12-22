@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+# Copias de seguridad y listas con datos personales: nunca van al repositorio
+*.csv
+participantes*.json
+historial*.json
+copia-seguridad*.json
