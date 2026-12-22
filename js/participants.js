@@ -44,6 +44,19 @@ export function newId(cryptoImpl = globalThis.crypto) {
   return 'e' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Formas de escribir un nombre, de la más larga a la más corta, para que quepa en la ruleta:
+ * "María José Díaz" → "María José D." → "María J." → "María".
+ */
+export function nameVariants(name) {
+  const words = name.split(' ').filter((word) => !/^[([]/.test(word));
+  const initial = (word) => `${[...word][0]}.`;
+  const variants = [name];
+  if (words.length >= 3) variants.push(`${words[0]} ${words[1]} ${initial(words[2])}`);
+  if (words.length >= 2) variants.push(`${words[0]} ${initial(words[1])}`, words[0]);
+  return variants;
+}
+
 /** Código visible del espacio: 7 -> "#007". */
 export function formatCode(code) {
   return '#' + String(code).padStart(3, '0');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createEntries, updateEntry, removeEntry, removePerson, renamePerson, personKey,
-  summarizeByPerson, computeStats, filterEntries,
+  summarizeByPerson, computeStats, filterEntries, nameVariants,
 } from '../js/participants.js';
 import { Store, emptyState, sanitizeState } from '../js/storage.js';
 import {
@@ -137,4 +137,11 @@ test('el almacenamiento persiste, y los datos dañados se apartan sin borrarse',
   third.load();
   assert.equal(third.state.entries.length, 0);
   assert.equal(memory.get(third.corruptKey), '{esto no es json');
+});
+
+test('los nombres largos se abrevian sin perder a quién pertenecen', () => {
+  assert.deepEqual(nameVariants('Laura Gómez'), ['Laura Gómez', 'Laura G.', 'Laura']);
+  assert.deepEqual(nameVariants('María José Díaz'), ['María José Díaz', 'María José D.', 'María J.', 'María']);
+  assert.deepEqual(nameVariants('Valentina Rojas (demo)'), ['Valentina Rojas (demo)', 'Valentina R.', 'Valentina']);
+  assert.deepEqual(nameVariants('Sara'), ['Sara']);
 });
